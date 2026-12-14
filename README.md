@@ -141,15 +141,9 @@ two ways. Every snapshot carries provenance (`metrics.prov`: timestamp · tick �
 warm-up), and the findings header says whether analysis is **live** (re-derived each second while
 the simulation runs) or **frozen** at the stamped tick, and over which window.
 
-| measure | scope | unit | window | definition |
-| --- | --- | --- | --- | --- |
-| end-to-end · cycle · lifetime · roundtrip p99 | system | ms · min | queueing: instant · token: last ≤300 completions | queueing: visit-weighted mean latency × (2.3 + 2.2·saturation), data flow counting async hops · token: p99 of completed run durations |
-| node p99 | node | ms · min | instant | 2.2 × the node's mean latency (an estimate) |
-| lag | node | events/s | instant | arrivals × (1 − 1/util) while util > 1 |
-| lagging | system | events/s | instant | Σ node lag (the data-flow HUD) |
-| dropped · timeouts | system | /s | instant | offered load − goodput |
-| errors · failed · bad exits | system | share | as p99 | queueing: visit-weighted node error share · token: bad completions ÷ completions **in the same window** |
-| drawer `max` | system | as charted | last ≤140 ticks | the maximum of the charted series — never the current value |
+The definitions are code, not prose: `METRIC_DEFS` in `src/sim/metrics.ts` is the single source for
+every measure (id · label · scope · unit · window · definition · surfaces), and
+`tests/unit/metrics.test.ts` fails when a surface drifts from it. Read the table there, not here.
 
 Percentiles and outcome shares report `—` ("warming up · n of 20 completions") until the window has
 enough samples. Metric-backed findings carry `evidence` (metric · scope · value) and point at the
@@ -178,9 +172,9 @@ figures/       Anatomy figures (one folder each), their build, and the vendored 
 packages/typegram/  @typegram/graph — the canonical design system (tokens · chrome · Graph Layer · docs + specimens)
 ```
 
-Rules that hold: `model` imports nothing. `render` never imports `sim` — telemetry strings are
-props on first paint and DOM patches after that. `chrome` never touches canvas DOM. Colour comes
-only from `var(--*)` tokens.
+The module boundaries are checked, not asserted: `pnpm lint` fails if `model` imports anything
+outside `model`, if `render` imports `sim`, or if `chrome` imports `render`/`view`; it also fails
+on any colour that is not a `var(--*)` token.
 
 The design system is a workspace package, **`@typegram/graph`** (`packages/typegram`), and the
 app only *consumes* it: `src/theme/index.css` imports it by name through the package `exports`;

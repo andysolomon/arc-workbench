@@ -21,6 +21,25 @@ for (const f of walk('src')) {
   });
   if ((f.startsWith('src/model') || f.startsWith('src/store')) && /'(service|queue|agent|tool|database|external)'/.test(src)) fails.push(`${f}: legacy triad alias in model/store`);
 }
+// ---- module boundary (README "Rules that hold"): model is self-contained, render never reads
+//      sim, chrome never touches canvas DOM — the prose is now this check, not a sentence ----
+const importSpec = line => { const m = line.match(/from\s+['"]([^'"]+)['"]/); return m ? m[1] : null; };
+for (const f of walk('src')) {
+  const dir = f.split('/').slice(0, 2).join('/');
+  const src = readFileSync(f, 'utf8');
+  src.split('\n').forEach((line, i) => {
+    const spec = importSpec(line);
+    if (!spec) return;
+    const at = `${f}:${i + 1}`;
+    if (dir === 'src/model' && (spec.startsWith('..') || spec.startsWith('src/') || spec.startsWith('@')))
+      fails.push(`${at}: model must import nothing outside src/model (${spec})`);
+    if (dir === 'src/render' && /(^|\/)sim(\/|$)/.test(spec))
+      fails.push(`${at}: render never imports sim (${spec})`);
+    if (dir === 'src/chrome' && /(^|\/)(render|view)(\/|$)/.test(spec))
+      fails.push(`${at}: chrome never touches canvas DOM — no render/view import (${spec})`);
+  });
+}
+
 // ---- source-of-truth boundary (ARC-167): the design system is consumed, never copied ----
 const pkgDir = 'packages/typegram';
 const pkg = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8'));
